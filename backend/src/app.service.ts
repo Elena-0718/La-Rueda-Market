@@ -6,6 +6,7 @@ import * as bcrypt from 'bcrypt';
 import { User } from './entities/users.entity';
 import { Credential } from './entities/credential.entity';
 import { Roles } from './enum/roles.enum';
+import { ConfigService } from '@nestjs/config';
 
 @Injectable()
 export class AppService {
@@ -19,13 +20,15 @@ export class DataLoaderUsers implements OnModuleInit {
   constructor(
     @InjectRepository(User)
     private readonly userRepo: Repository<User>,
+    private readonly config: ConfigService,
 
     @InjectRepository(Credential)
     private readonly credentialRepo: Repository<Credential>,
   ) {}
 
   async onModuleInit() {
-    const adminPhone = '3186844954';
+    const adminPhone =
+  this.config.getOrThrow<string>('ADMIN_PHONE');
 
     const adminExists = await this.credentialRepo.findOne({
       where: { phone: adminPhone },
@@ -36,7 +39,13 @@ export class DataLoaderUsers implements OnModuleInit {
       return;
     }
 
-    const hashedPassword = await bcrypt.hash('Admin123*', 10);
+    const adminPassword =
+  this.config.getOrThrow<string>('ADMIN_PASSWORD');
+
+const hashedPassword = await bcrypt.hash(
+  adminPassword,
+  10,
+);
 
     const credential = this.credentialRepo.create({
       phone: adminPhone,
