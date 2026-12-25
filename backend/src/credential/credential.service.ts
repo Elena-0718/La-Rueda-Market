@@ -1,11 +1,16 @@
+
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
+  HttpException,
+  HttpStatus,
   Injectable,
   NotFoundException,
   UnauthorizedException,
 } from '@nestjs/common';
 import * as bcrypt from 'bcrypt';
+import { randomInt } from 'crypto';
 
 import { CredentialRepository } from './credential.repository';
 import { ChangePasswordDto } from './dtos/change-password.dto';
@@ -15,8 +20,24 @@ import { ResetPasswordDto } from './dtos/reset-password.dto';
 import { Roles } from '../enum/roles.enum';
 import { ChangeRoleDto } from './dtos/change-role.dto';
 
+interface DemoResetState {
+  requestedAt: number;
+  expiresAt: number;
+  failedAttempts: number;
+  ready: boolean;
+  used: boolean;
+  busy: boolean;
+}
+
 @Injectable()
 export class CredentialService {
+  // Controles en memoria para la demostración local.
+  private readonly demoResetStates = new Map<string, DemoResetState>();
+
+  private readonly resetCodeLifetimeMs = 10 * 60 * 1000;
+  private readonly resetRequestCooldownMs = 60 * 1000;
+  private readonly maxResetAttempts = 5;
+
   constructor(
     private readonly credentialRepository: CredentialRepository,
   ) {}
@@ -159,94 +180,247 @@ export class CredentialService {
     );
   }
 
-  async forgotPasswordService(dto: ForgotPasswordDto) {
-    const credential =
-      await this.credentialRepository.getCredentialByPhoneRepository(
-        dto.phone,
+  // =====================================================
+  // PASSWORD RECOVERY - LOCAL DEMONSTRATION
+  // =====================================================
+
+  // Bloquea la recuperación de demostración en producción.
+  private ensureDemoResetEnabled(): void {
+    if (
+      process.env.NODE_ENV !== 'development' ||
+      process.env.ENABLE_DEMO_PASSWORD_RESET !== 'true'
+    ) {
+      throw new ForbiddenException(
+        'La recuperación de contraseña no está disponible temporalmente.',
       );
-
-    if (!credential) {
-      return {
-        message:
-          'Si el celular está registrado, recibirás un código de recuperación.',
-      };
     }
-
-    const resetCode = Math.floor(100000 + Math.random() * 900000).toString();
-
-    const resetCodeExpiresAt = new Date();
-    resetCodeExpiresAt.setMinutes(resetCodeExpiresAt.getMinutes() + 10);
-
-    await this.credentialRepository.saveResetCodeRepository(
-      credential,
-      resetCode,
-      resetCodeExpiresAt,
-    );
-
-
-
-    return {
-      message: 'Código de recuperación generado correctamente.',
-      resetCode,
-    };
   }
 
-  async verifyResetCodeService(dto: VerifyResetCodeDto) {
-    const credential =
-      await this.credentialRepository.getCredentialByPhoneRepository(
-        dto.phone,
-      );
+  // Elimina estados expirados de la memoria.
+  private removeExpiredDemoStates(now: number): void {
+    for (const [phone, state] of this.demoResetStates) {
+      if (!state.busy && state.expiresAt <= now) {
+        this.demoResetStates.delete(phone);
+      }
+    }
+  }
 
-    if (!credential || !credential.resetCode) {
-      throw new BadRequestException('Código inválido o expirado.');
+  // Genera un código temporal de recuperación.
+  async forgotPasswordService(dto: ForgotPasswordDto) {
+    this.ensureDemoResetEnabled();
+
+    const now = Date.now();
+
+    this.removeExpiredDemoStates(now);
+
+    const previous = this.demoResetStates.get(dto.phone);
+
+    // Limita las solicitudes consecutivas.
+    if (
+      previous &&
+      (
+        previous.busy ||
+        now - previous.requestedAt < this.resetRequestCooldownMs
+      )
+    ) {
+      throw new HttpException(
+        'Espera antes de solicitar otro código.',
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
     }
 
-    if (credential.resetCode !== dto.code) {
-      throw new BadRequestException('Código inválido.');
+    const state: DemoResetState = {
+      requestedAt: now,
+      expiresAt: now + this.resetCodeLifetimeMs,
+      failedAttempts: 0,
+      ready: false,
+      used: false,
+      busy: true,
+    };
+
+    this.demoResetStates.set(dto.phone, state);
+
+    try {
+      const credential =
+        await this.credentialRepository.getCredentialByPhoneRepository(
+          dto.phone,
+        );
+
+      // Solo permite recuperar cuentas existentes y activas.
+      if (!credential || !credential.isActive) {
+        return {
+          message:
+            'Si el celular está registrado y activo, se generará un código de recuperación.',
+        };
+      }
+
+      // Generación criptográficamente segura.
+      const resetCode = randomInt(100000, 1000000).toString();
+
+      // El código expira después de 10 minutos.
+      const resetCodeExpiresAt = new Date(state.expiresAt);
+
+      await this.credentialRepository.saveResetCodeRepository(
+        credential,
+        resetCode,
+        resetCodeExpiresAt,
+      );
+
+      state.ready = true;
+
+      // TODO: Integrar un proveedor de SMS, WhatsApp o correo.
+      // El código solo se devuelve durante la demostración local.
+      // Nunca devolver el código en una API pública.
+
+      return {
+        message:
+          'Código de recuperación generado correctamente (demostración local).',
+        resetCode,
+      };
+    } finally {
+      state.busy = false;
+    }
+  }
+
+  // Valida el código y controla los intentos fallidos.
+  private async validateDemoResetCode(
+    phone: string,
+    code: string,
+  ) {
+    const state = this.demoResetStates.get(phone);
+
+    if (
+      !state ||
+      !state.ready ||
+      state.used ||
+      state.busy ||
+      state.expiresAt <= Date.now()
+    ) {
+      throw new BadRequestException(
+        'Código inválido o expirado.',
+      );
+    }
+
+    if (state.failedAttempts >= this.maxResetAttempts) {
+      throw new HttpException(
+        'Demasiados intentos. Solicita un nuevo código.',
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
+    }
+
+    const credential =
+      await this.credentialRepository.getCredentialByPhoneRepository(
+        phone,
+      );
+
+    // Comprueba nuevamente el estado tras consultar la base de datos.
+    if (
+      this.demoResetStates.get(phone) !== state ||
+      state.used ||
+      state.busy ||
+      state.expiresAt <= Date.now()
+    ) {
+      throw new BadRequestException(
+        'Código inválido o expirado.',
+      );
+    }
+
+    if (state.failedAttempts >= this.maxResetAttempts) {
+      throw new HttpException(
+        'Demasiados intentos. Solicita un nuevo código.',
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
     }
 
     if (
+      !credential ||
+      !credential.isActive ||
+      !credential.resetCode ||
       !credential.resetCodeExpiresAt ||
-      credential.resetCodeExpiresAt < new Date()
+      credential.resetCodeExpiresAt <= new Date()
     ) {
-      throw new BadRequestException('El código ha expirado.');
+      throw new BadRequestException(
+        'Código inválido o expirado.',
+      );
     }
+
+    if (credential.resetCode !== code) {
+      state.failedAttempts += 1;
+
+      throw new BadRequestException(
+        'Código inválido o expirado.',
+      );
+    }
+
+    return { credential, state };
+  }
+
+  // Verifica el código recibido por el usuario.
+  async verifyResetCodeService(dto: VerifyResetCodeDto) {
+    this.ensureDemoResetEnabled();
+
+    await this.validateDemoResetCode(
+      dto.phone,
+      dto.code,
+    );
 
     return {
       message: 'Código verificado correctamente.',
     };
   }
 
+  // Restablece la contraseña e invalida el código utilizado.
   async resetPasswordService(dto: ResetPasswordDto) {
-    const credential =
-      await this.credentialRepository.getCredentialByPhoneRepository(
-        dto.phone,
-      );
-
-    if (!credential || !credential.resetCode) {
-      throw new BadRequestException('Código inválido o expirado.');
-    }
-
-    if (credential.resetCode !== dto.code) {
-      throw new BadRequestException('Código inválido.');
-    }
-
-    if (
-      !credential.resetCodeExpiresAt ||
-      credential.resetCodeExpiresAt < new Date()
-    ) {
-      throw new BadRequestException('El código ha expirado.');
-    }
+    this.ensureDemoResetEnabled();
 
     if (dto.newPassword !== dto.confirmNewPassword) {
-      throw new BadRequestException('Las contraseñas no coinciden.');
+      throw new BadRequestException(
+        'Las contraseñas no coinciden.',
+      );
     }
 
-    const hashedPassword = await bcrypt.hash(dto.newPassword, 10);
+    const { credential, state } =
+      await this.validateDemoResetCode(
+        dto.phone,
+        dto.code,
+      );
 
-    return this.credentialRepository.patchChangePasswordRepository(
-      credential,
-      hashedPassword,
-    );
+    // Impide utilizar el mismo código simultáneamente.
+    if (
+      this.demoResetStates.get(dto.phone) !== state ||
+      state.used ||
+      state.busy ||
+      state.expiresAt <= Date.now() ||
+      state.failedAttempts >= this.maxResetAttempts
+    ) {
+      throw new BadRequestException(
+        'Código inválido o expirado.',
+      );
+    }
+
+    // Marca el código como utilizado.
+    state.used = true;
+    state.busy = true;
+
+    try {
+      const hashedPassword = await bcrypt.hash(
+        dto.newPassword,
+        10,
+      );
+
+      // Invalida el código almacenado en la base de datos.
+      await this.credentialRepository.saveResetCodeRepository(
+        credential,
+        dto.code,
+        new Date(0),
+      );
+
+      return await this.credentialRepository.patchChangePasswordRepository(
+        credential,
+        hashedPassword,
+      );
+    } finally {
+      state.busy = false;
+    }
   }
 }
