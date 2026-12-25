@@ -1,434 +1,228 @@
 # La Rueda Market
 
-La Rueda Market es una plataforma web desarrollada como Producto Mínimo Viable (PMV) para apoyar la operación comercial y administrativa de un supermercado rural.
+Full-stack e-commerce and retail management platform designed for a rural grocery store.
 
-El sistema permite que los clientes consulten productos, agreguen productos al carrito, creen pedidos, registren pagos, consulten recetas recomendadas y marquen productos como favoritos. Desde el panel administrativo permite gestionar productos, categorías, usuarios, pedidos, pagos, domicilios, inventario, compras, ventas físicas, gastos, caja diaria, traslados a banco e informes de apoyo contable.
+La Rueda Market is an academic MVP that brings customer ordering, inventory management, scheduled deliveries, physical sales, purchasing and financial tracking into one application. The project addresses a rural retail scenario in which products may need to be purchased after customer orders have been consolidated, rather than kept permanently in stock.
 
-El objetivo del proyecto es ser una herramienta operativa para vender, organizar pedidos, controlar inventario, registrar ingresos y egresos, y apoyar la administración diaria de La Rueda Market.
+## Live demo
 
----
+| Resource | Link |
+| --- | --- |
+| Web application | [la-rueda-market.vercel.app](https://la-rueda-market.vercel.app) |
+| REST API | [Backend API](https://la-rueda-market.onrender.com/api) |
+| API documentation | [Swagger UI](https://la-rueda-market.onrender.com/api/docs) |
+| Source code | [GitHub repository](https://github.com/Elena-0718/La-Rueda-Market) |
 
-## Estado del proyecto
+**Project status:** Deployed academic portfolio project. It is not currently operated as a commercial service and does not have real customers. The interface is currently in Spanish. Administrator access is not publicly shared.
 
-El sistema se encuentra desplegado en producción.
+## Features
 
-- Frontend: https://la-rueda-market.vercel.app
-- Backend API: https://la-rueda-market.onrender.com/api
-- Swagger: https://la-rueda-market.onrender.com/api/docs
-- Repositorio: https://github.com/Elena-0718/La-Rueda-Market.git
+### Customer application
 
----
+- Account registration and authentication.
+- Product catalog with search and category filters.
+- Shopping cart, order placement and order history.
+- Scheduled delivery or in-store pickup.
+- Cash and bank transfer payment records.
+- Favorite products and recipe-based product recommendations.
 
-## Flujo principal
+### Administration dashboard
 
-```text
-Cliente
-  ↓
-Catálogo de productos
-  ↓
-Carrito de compras
-  ↓
-Pedido
-  ↓
-Pago
-  ↓
-Entrega o recogida en tienda
-```
+| Module | Functionality |
+| --- | --- |
+| Users and access | Manage accounts, roles and account status. |
+| Catalog | Manage products, categories and recipes. |
+| Orders and deliveries | Review orders, validate payment records and organize fulfillment. |
+| Inventory | Track physical stock, inventory movements and configurable stock and expiration alerts. |
+| Purchasing | Record supplier purchases, costs and purchases associated with scheduled orders. |
+| Physical sales | Record in-store transactions and deduct available stock. |
+| Expenses and cash management | Record operating expenses, daily cash closings and transfers to bank accounts or digital wallets. |
+| Financial reporting | Review income, expenses and operational reports that support accounting tasks. |
 
-Flujo administrativo:
+Payment records are managed within the application; this project does not claim to provide an integrated payment gateway or certified accounting system.
 
-```text
-Productos
-  ↓
-Inventario
-  ↓
-Compras / Ventas físicas
-  ↓
-Gastos / Caja diaria
-  ↓
-Informe financiero e informe para contador
-```
+## Business logic
 
----
+A central design decision is to separate **physical inventory** from **purchase-to-order fulfillment**.
 
-## Tecnologías utilizadas
+- Scheduled online orders can be accepted even when immediate physical stock is unavailable. Products can be purchased before the scheduled delivery date.
+- In-store sales require sufficient physical stock.
+- Inventory purchases increase physical stock, while purchases intended for scheduled orders record their cost without automatically increasing physical inventory.
+- Physical sales reduce stock. Delivered orders reduce stock for products that are subject to inventory tracking.
+- Daily cash management focuses on physical cash; electronic payment records are handled separately.
 
-### Backend
+This model supports order consolidation, planned purchasing of perishable goods, and more flexible stock management for rural retail operations.
 
-- Node.js
-- NestJS
-- TypeScript
-- PostgreSQL
-- TypeORM
-- JWT
-- Swagger
+## Technology stack
 
-### Frontend
+| Layer | Technologies |
+| --- | --- |
+| Frontend | React, Vite, Tailwind CSS, Axios, React Router |
+| Backend | Node.js, NestJS, TypeScript |
+| Database | PostgreSQL, TypeORM |
+| Authentication | JWT, bcrypt, role-based access control |
+| API documentation | Swagger / OpenAPI |
+| Deployment | Vercel (frontend), Render (backend), Supabase (PostgreSQL) |
+| Development workflow | Git, GitHub, feature branches, pull requests, Conventional Commits |
 
-- React
-- Vite
-- Tailwind CSS
-- Axios
-- React Router DOM
+## Architecture
 
-### Despliegue y herramientas
-
-- Git
-- GitHub
-- Render
-- Vercel
-- Supabase PostgreSQL
-- Visual Studio Code
-
----
-
-## Estructura general del proyecto
-
-```text
-La-Rueda-Market
-│
-├── backend
-│   └── src
-│       ├── auth
-│       ├── users
-│       ├── credentials
-│       ├── products
-│       ├── categories
-│       ├── cart
-│       ├── orders
-│       ├── payments
-│       ├── deliveries
-│       ├── inventory
-│       ├── inventory-movement
-│       ├── recipes
-│       ├── favorite-products
-│       ├── expenses
-│       ├── purchases
-│       ├── physical-sales
-│       ├── cash-closings
-│       ├── cash-deposits
-│       ├── financial-report
-│       └── entities
-│
-├── frontend
-│   └── src
-│       ├── api
-│       ├── components
-│       ├── features
-│       ├── layouts
-│       ├── pages
-│       └── routes
-│
-├── docs
-├── README.md
-├── .gitignore
-└── LICENSE
-```
-
----
-
-## Módulos del cliente
-
-- Registro e inicio de sesión.
-- Catálogo de productos.
-- Búsqueda de productos.
-- Filtros por categoría.
-- Carrito de compras.
-- Creación de pedidos.
-- Selección de entrega:
-  - Recoger en tienda.
-  - Domicilio programado.
-- Registro de pago:
-  - Efectivo.
-  - Transferencia.
-- Consulta de pedidos.
-- Consulta de recetas.
-- Productos recomendados desde recetas.
-- Productos favoritos.
-
----
-
-## Módulos administrativos
-
-- Gestión de usuarios.
-- Gestión de productos.
-- Gestión de categorías.
-- Gestión de pedidos.
-- Consulta de detalle de pedidos.
-- Confirmación y rechazo de pagos.
-- Gestión de domicilios.
-- Control de inventario.
-- Movimientos de inventario.
-- Registro de compras.
-- Registro de ventas físicas.
-- Registro de gastos.
-- Caja diaria.
-- Traslados a banco o billeteras.
-- Informe financiero.
-- Informe para contador.
-- Gestión de recetas.
-
----
-
-## Reglas principales del negocio
-
-- Los productos activos se muestran en el catálogo del cliente.
-- Los pedidos programados pueden recibirse aunque no exista stock físico inmediato.
-- Las ventas físicas sí requieren inventario disponible.
-- Las compras tipo inventario aumentan el stock físico.
-- Las compras para pedido programado registran costo, pero no aumentan inventario físico.
-- Las ventas físicas descuentan inventario.
-- Los pedidos descuentan inventario solo cuando se marcan como entregados y el producto tiene control de stock.
-- La caja diaria controla únicamente efectivo físico.
-- Los pagos por transferencia o billetera se validan con el soporte o movimiento externo correspondiente.
-
-
----
-
-## Roles actuales
-
-### CLIENT
-
-Rol asignado al cliente de la tienda.
-
-Puede:
-
-- Consultar productos.
-- Crear pedidos.
-- Registrar pagos.
-- Consultar sus pedidos.
-- Usar el carrito.
-- Ver recetas.
-- Marcar productos favoritos.
-
-### ADMIN
-
-Rol asignado al administrador principal.
-
-Puede gestionar los módulos administrativos del sistema:
-
-- Productos.
-- Categorías.
-- Usuarios.
-- Pedidos.
-- Pagos.
-- Domicilios.
-- Inventario.
-- Compras.
-- Ventas físicas.
-- Gastos.
-- Caja.
-- Informes.
-- Recetas.
-
----
-
-## Mejoras futuras
-
-### Roles operativos
-
-Se plantea agregar roles con permisos limitados cuando el sistema esté operando con usuarios reales:
-
-- `SELLER`: para registrar ventas físicas, consultar inventario operativo y realizar cierres de caja.
-- `DELIVERY`: para consultar pedidos por entregar, ver detalle del pedido y marcar entregas.
-
-### Nómina
-
-Se plantea crear un módulo para registrar pagos de personal, turnos, pagos temporales y costos laborales asociados a la operación.
-
-### Beneficios por cliente frecuente
-
-Se plantea crear un módulo para identificar clientes frecuentes según sus compras acumuladas y asignar descuentos administrados por La Rueda Market.
-
-```text
-Cliente con compras acumuladas
-  ↓
-Administrador revisa elegibilidad
-  ↓
-Administrador asigna beneficio
-  ↓
-Cliente aplica descuento en un pedido
-```
-
-
-
----
-
-## Diagrama relacional simplificado
+The application uses a separate frontend and a modular REST API, with PostgreSQL for persistent storage.
 
 ```mermaid
-erDiagram
-    USERS ||--|| CREDENTIALS : has
-    USERS ||--o{ ORDERS : creates
-    USERS ||--o{ CART : owns
-    USERS ||--o{ FAVORITE_PRODUCTS : marks
-
-    CATEGORIES ||--o{ PRODUCTS : contains
-
-    PRODUCTS ||--o{ CART_DETAILS : added_to
-    PRODUCTS ||--o{ ORDER_DETAILS : ordered_in
-    PRODUCTS ||--o{ INVENTORY : tracked_by
-    PRODUCTS ||--o{ PURCHASE_DETAILS : purchased_in
-    PRODUCTS ||--o{ PHYSICAL_SALE_DETAILS : sold_in
-    PRODUCTS ||--o{ FAVORITE_PRODUCTS : favorite
-    PRODUCTS ||--o{ RECIPE_PRODUCTS : included_in
-
-    CART ||--o{ CART_DETAILS : contains
-
-    ORDERS ||--o{ ORDER_DETAILS : contains
-    ORDERS ||--o| PAYMENTS : has
-    ORDERS ||--o| DELIVERIES : schedules
-
-    INVENTORY ||--o{ INVENTORY_MOVEMENTS : records
-
-    PURCHASES ||--o{ PURCHASE_DETAILS : contains
-
-    PHYSICAL_SALES ||--o{ PHYSICAL_SALE_DETAILS : contains
-
-    RECIPES ||--o{ RECIPE_PRODUCTS : uses
+flowchart LR
+    C[Customer interface] --> API[NestJS REST API]
+    A[Admin dashboard] --> API
+    API --> AUTH[Authentication and authorization]
+    API --> M[Business modules]
+    AUTH --> DB[(PostgreSQL)]
+    M --> DB
 ```
 
----
+### Repository structure
 
-## Instalación local
+```text
+La-Rueda-Market/
+├── backend/       # NestJS API, business modules and entities
+├── frontend/      # React application and administration dashboard
+├── docs/          # Project documentation
+├── .gitignore
+├── LICENSE
+└── README.md
+```
 
-### Clonar el repositorio
+The backend separates business logic into domain-specific modules, services, repositories and entities. The frontend organizes UI components, routes and application features independently of the API.
+
+### User roles
+
+- `CLIENT`: browses the catalog, places orders, records payments and manages personal shopping activity.
+- `ADMIN`: manages the store's catalog, orders, users, inventory, sales and operational reporting.
+
+## Getting started
+
+### Prerequisites
+
+- Node.js and npm (a current LTS version compatible with the project's dependencies).
+- PostgreSQL running locally.
+- Git.
+- A dedicated local database for development.
+
+### 1. Clone the repository
 
 ```bash
 git clone https://github.com/Elena-0718/La-Rueda-Market.git
 cd La-Rueda-Market
 ```
 
----
+### 2. Configure and run the backend
 
-## Backend
-
-### Instalar dependencias
+From the repository root:
 
 ```bash
 cd backend
 npm install
 ```
 
-### Variables de entorno
+Create `backend/.env.development` with the following configuration. Replace placeholder values with your own local development credentials and create the corresponding PostgreSQL database before starting the API.
 
-Crear un archivo `.env.development` o `.env` dentro de la carpeta `backend`.
-
-```env
+```dotenv
+NODE_ENV=development
 DB_HOST=localhost
 DB_PORT=5432
 DB_USERNAME=postgres
-DB_PASSWORD=tu_password
+DB_PASSWORD=your_local_database_password
 DB_NAME=la_rueda_market
-
-JWT_SECRET=tu_clave_secreta
+JWT_SECRET=your_unique_random_secret
 JWT_EXPIRES_IN=1d
+ADMIN_PHONE=your_local_admin_phone
+ADMIN_PASSWORD=your_local_admin_password
+ENABLE_DEMO_PASSWORD_RESET=false
 ```
 
-### Ejecutar backend
+Generate a unique JWT secret for your environment:
+
+```bash
+node -e "console.log(require('crypto').randomBytes(64).toString('hex'))"
+```
+
+Do not commit real environment files or reuse production credentials locally. The administrator seed configuration is intended for initial account creation; changing the environment variables does not reset an existing account's password. The current database configuration uses automatic schema synchronization, so use a disposable or dedicated development database rather than a production database for local testing.
+
+Start the API:
 
 ```bash
 npm run start:dev
 ```
 
-API local:
+- Local API: <http://localhost:3000/api>
+- Local Swagger UI: <http://localhost:3000/api/docs>
 
-```text
-http://localhost:3000/api
-```
+### 3. Configure and run the frontend
 
-Swagger local:
-
-```text
-http://localhost:3000/api/docs
-```
-
----
-
-## Frontend
-
-### Instalar dependencias
+Open a second terminal from the repository root:
 
 ```bash
 cd frontend
 npm install
 ```
 
-### Variables de entorno
+Create `frontend/.env`:
 
-Crear un archivo `.env` dentro de la carpeta `frontend`.
-
-```env
+```dotenv
 VITE_API_URL=http://localhost:3000/api
 ```
 
-Para producción:
-
-```env
-VITE_API_URL=https://la-rueda-market.onrender.com/api
-```
-
-### Ejecutar frontend
+Start the development server:
 
 ```bash
 npm run dev
 ```
 
-Frontend local:
+Open <http://localhost:5173> (or the URL displayed by Vite).
 
-```text
-http://localhost:5173
-```
+## Security and project limitations
 
----
+The project includes JWT authentication, bcrypt password hashing, role-based authorization and environment-based administrator configuration. Administrator credentials and the deployment signing secret were rotated as part of a security hardening update.
 
-## Build de producción
+Password recovery is implemented as a local demonstration. Public password recovery is intentionally disabled until a secure, private delivery channel and production-ready abuse prevention are available. No external SMS, WhatsApp or email delivery service is integrated at this stage. Additional security testing is planned.
 
-### Backend
+Environment-specific secrets must be configured outside source control. This academic MVP should not be treated as a fully security-audited production system.
+
+## Build and testing
+
+From `backend/`:
 
 ```bash
-cd backend
 npm run build
-npm run start:prod
+npm test
+npm run test:e2e
 ```
 
-### Frontend
+From `frontend/`:
 
 ```bash
-cd frontend
 npm run build
-npm run preview
+npm run lint
 ```
 
-Preview local:
+**Validation completed:** backend compilation, basic local authentication and deployed administrator login after the security update. The commands above provide entry points for further checks; full automated test coverage and security regression testing have not been established.
 
-```text
-http://localhost:4173
-```
+## Roadmap
 
----
+- Integrate secure password recovery through a private messaging channel.
+- Expand automated tests for authentication, authorization and core business workflows.
+- Adopt database migrations and strengthen transactional consistency for inventory and financial operations.
+- Introduce restricted seller and delivery staff roles.
+- Add staff payment management and customer loyalty benefits.
+- Support both English and Spanish interfaces.
 
-## Actualizar GitHub
+## Author
 
-```bash
-git status
-git add README.md
-git commit -m "Update project README"
-git push origin main
-```
+**Nórida Elena Rueda Peña**
 
----
+Software Analysis and Development Technologist — SENA, Colombia.
 
-## Alcance actual
+[GitHub profile](https://github.com/Elena-0718)
 
-La Rueda Market es un sistema de gestión operativa para apoyar ventas, pedidos, pagos, inventario, compras, ventas físicas, gastos, caja diaria e informes básicos.
+## License
 
-
----
-
-## Autora
-
-Nórida Elena Rueda Peña  
-Análisis y Desarrollo de Software - ADSO  
-SENA
-
+This repository is distributed under the [MIT License](LICENSE).
