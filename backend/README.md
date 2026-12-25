@@ -1,98 +1,228 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# La Rueda Market
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+Full-stack e-commerce and retail management platform designed for a rural grocery store.
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+La Rueda Market is an academic MVP that brings customer ordering, inventory management, scheduled deliveries, physical sales, purchasing and financial tracking into one application. The project addresses a rural retail scenario in which products may need to be purchased after customer orders have been consolidated, rather than kept permanently in stock.
 
-## Description
+## Live demo
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
+| Resource | Link |
+| --- | --- |
+| Web application | [la-rueda-market.vercel.app](https://la-rueda-market.vercel.app) |
+| REST API | [Backend API](https://la-rueda-market.onrender.com/api) |
+| API documentation | [Swagger UI](https://la-rueda-market.onrender.com/api/docs) |
+| Source code | [GitHub repository](https://github.com/Elena-0718/La-Rueda-Market) |
 
-## Project setup
+**Project status:** Deployed academic portfolio project. It is not currently operated as a commercial service and does not have real customers. The interface is currently in Spanish. Administrator access is not publicly shared.
 
-```bash
-$ npm install
+## Features
+
+### Customer application
+
+- Account registration and authentication.
+- Product catalog with search and category filters.
+- Shopping cart, order placement and order history.
+- Scheduled delivery or in-store pickup.
+- Cash and bank transfer payment records.
+- Favorite products and recipe-based product recommendations.
+
+### Administration dashboard
+
+| Module | Functionality |
+| --- | --- |
+| Users and access | Manage accounts, roles and account status. |
+| Catalog | Manage products, categories and recipes. |
+| Orders and deliveries | Review orders, validate payment records and organize fulfillment. |
+| Inventory | Track physical stock, inventory movements and configurable stock and expiration alerts. |
+| Purchasing | Record supplier purchases, costs and purchases associated with scheduled orders. |
+| Physical sales | Record in-store transactions and deduct available stock. |
+| Expenses and cash management | Record operating expenses, daily cash closings and transfers to bank accounts or digital wallets. |
+| Financial reporting | Review income, expenses and operational reports that support accounting tasks. |
+
+Payment records are managed within the application; this project does not claim to provide an integrated payment gateway or certified accounting system.
+
+## Business logic
+
+A central design decision is to separate **physical inventory** from **purchase-to-order fulfillment**.
+
+- Scheduled online orders can be accepted even when immediate physical stock is unavailable. Products can be purchased before the scheduled delivery date.
+- In-store sales require sufficient physical stock.
+- Inventory purchases increase physical stock, while purchases intended for scheduled orders record their cost without automatically increasing physical inventory.
+- Physical sales reduce stock. Delivered orders reduce stock for products that are subject to inventory tracking.
+- Daily cash management focuses on physical cash; electronic payment records are handled separately.
+
+This model supports order consolidation, planned purchasing of perishable goods, and more flexible stock management for rural retail operations.
+
+## Technology stack
+
+| Layer | Technologies |
+| --- | --- |
+| Frontend | React, Vite, Tailwind CSS, Axios, React Router |
+| Backend | Node.js, NestJS, TypeScript |
+| Database | PostgreSQL, TypeORM |
+| Authentication | JWT, bcrypt, role-based access control |
+| API documentation | Swagger / OpenAPI |
+| Deployment | Vercel (frontend), Render (backend), Supabase (PostgreSQL) |
+| Development workflow | Git, GitHub, feature branches, pull requests, Conventional Commits |
+
+## Architecture
+
+The application uses a separate frontend and a modular REST API, with PostgreSQL for persistent storage.
+
+```mermaid
+flowchart LR
+    C[Customer interface] --> API[NestJS REST API]
+    A[Admin dashboard] --> API
+    API --> AUTH[Authentication and authorization]
+    API --> M[Business modules]
+    AUTH --> DB[(PostgreSQL)]
+    M --> DB
 ```
 
-## Compile and run the project
+### Repository structure
 
-```bash
-# development
-$ npm run start
-
-# watch mode
-$ npm run start:dev
-
-# production mode
-$ npm run start:prod
+```text
+La-Rueda-Market/
+├── backend/       # NestJS API, business modules and entities
+├── frontend/      # React application and administration dashboard
+├── docs/          # Project documentation
+├── .gitignore
+├── LICENSE
+└── README.md
 ```
 
-## Run tests
+The backend separates business logic into domain-specific modules, services, repositories and entities. The frontend organizes UI components, routes and application features independently of the API.
+
+### User roles
+
+- `CLIENT`: browses the catalog, places orders, records payments and manages personal shopping activity.
+- `ADMIN`: manages the store's catalog, orders, users, inventory, sales and operational reporting.
+
+## Getting started
+
+### Prerequisites
+
+- Node.js and npm (a current LTS version compatible with the project's dependencies).
+- PostgreSQL running locally.
+- Git.
+- A dedicated local database for development.
+
+### 1. Clone the repository
 
 ```bash
-# unit tests
-$ npm run test
-
-# e2e tests
-$ npm run test:e2e
-
-# test coverage
-$ npm run test:cov
+git clone https://github.com/Elena-0718/La-Rueda-Market.git
+cd La-Rueda-Market
 ```
 
-## Deployment
+### 2. Configure and run the backend
 
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
-
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
+From the repository root:
 
 ```bash
-$ npm install -g @nestjs/mau
-$ mau deploy
+cd backend
+npm install
 ```
 
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
+Create `backend/.env.development` with the following configuration. Replace placeholder values with your own local development credentials and create the corresponding PostgreSQL database before starting the API.
 
-## Resources
+```dotenv
+NODE_ENV=development
+DB_HOST=localhost
+DB_PORT=5432
+DB_USERNAME=postgres
+DB_PASSWORD=your_local_database_password
+DB_NAME=la_rueda_market
+JWT_SECRET=your_unique_random_secret
+JWT_EXPIRES_IN=1d
+ADMIN_PHONE=your_local_admin_phone
+ADMIN_PASSWORD=your_local_admin_password
+ENABLE_DEMO_PASSWORD_RESET=false
+```
 
-Check out a few resources that may come in handy when working with NestJS:
+Generate a unique JWT secret for your environment:
 
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
+```bash
+node -e "console.log(require('crypto').randomBytes(64).toString('hex'))"
+```
 
-## Support
+Do not commit real environment files or reuse production credentials locally. The administrator seed configuration is intended for initial account creation; changing the environment variables does not reset an existing account's password. The current database configuration uses automatic schema synchronization, so use a disposable or dedicated development database rather than a production database for local testing.
 
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
+Start the API:
 
-## Stay in touch
+```bash
+npm run start:dev
+```
 
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
+- Local API: <http://localhost:3000/api>
+- Local Swagger UI: <http://localhost:3000/api/docs>
+
+### 3. Configure and run the frontend
+
+Open a second terminal from the repository root:
+
+```bash
+cd frontend
+npm install
+```
+
+Create `frontend/.env`:
+
+```dotenv
+VITE_API_URL=http://localhost:3000/api
+```
+
+Start the development server:
+
+```bash
+npm run dev
+```
+
+Open <http://localhost:5173> (or the URL displayed by Vite).
+
+## Security and project limitations
+
+The project includes JWT authentication, bcrypt password hashing, role-based authorization and environment-based administrator configuration. Administrator credentials and the deployment signing secret were rotated as part of a security hardening update.
+
+Password recovery is implemented as a local demonstration. Public password recovery is intentionally disabled until a secure, private delivery channel and production-ready abuse prevention are available. No external SMS, WhatsApp or email delivery service is integrated at this stage. Additional security testing is planned.
+
+Environment-specific secrets must be configured outside source control. This academic MVP should not be treated as a fully security-audited production system.
+
+## Build and testing
+
+From `backend/`:
+
+```bash
+npm run build
+npm test
+npm run test:e2e
+```
+
+From `frontend/`:
+
+```bash
+npm run build
+npm run lint
+```
+
+**Validation completed:** backend compilation, basic local authentication and deployed administrator login after the security update. The commands above provide entry points for further checks; full automated test coverage and security regression testing have not been established.
+
+## Roadmap
+
+- Integrate secure password recovery through a private messaging channel.
+- Expand automated tests for authentication, authorization and core business workflows.
+- Adopt database migrations and strengthen transactional consistency for inventory and financial operations.
+- Introduce restricted seller and delivery staff roles.
+- Add staff payment management and customer loyalty benefits.
+- Support both English and Spanish interfaces.
+
+## Author
+
+**Nórida Elena Rueda Peña**
+
+Software Analysis and Development Technologist — SENA, Colombia.
+
+[GitHub profile](https://github.com/Elena-0718)
 
 ## License
 
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+This repository is distributed under the [MIT License](LICENSE).
